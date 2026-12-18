@@ -4,7 +4,7 @@
     "name": "youngsu5582",
     "url": "https://github.com/youngsu5582"
   },
-  "description": "youngsu5582 가 만들어 쓰는 Claude Code 플러그인 모음 — 지원 준비 팩 career-next, 말로 한 규칙을 hook 으로 지키게 하는 guardrails.",
+  "description": "youngsu5582 가 만들어 쓰는 Claude Code 플러그인 모음 — 지원 준비 팩 career-next, 말로 한 규칙을 hook 으로 지키게 하는 guardrails, 응답을 한국어로 지키는 korean-reply.",
   "plugins": [
     {
       "name": "career-next",
@@ -15,7 +15,13 @@
     {
       "name": "guardrails",
       "source": "./skills/guardrails",
-      "description": "말로 한 규칙을 코드로 막는 Claude Code hook 두 개 — git checkout/switch 로 브랜치를 바꾸려 하면 막고 worktree 를 쓰게 하는 가드, 응답이 글로 묻고 끝나면 AskUserQuestion 으로 다시 묻게 돌려보내는 Stop hook. Guard hooks: block branch switching in favor of worktrees, and bounce trailing-text questions back to AskUserQuestion.",
+      "description": "말로 한 규칙을 코드로 막는 Claude Code hook 네 개 — git checkout/switch 로 브랜치를 바꾸려 하면 막고 worktree 를 쓰게 하는 가드, 저장소에 들어갈 파일에 토큰 · 키를 쓰면 막는 가드, 모호한 지시면 작업 전에 재확인하게 하는 알림, 응답이 글로 묻고 끝나면 AskUserQuestion 으로 다시 묻게 돌려보내는 Stop hook. Guard hooks: block branch switching in favor of worktrees, block secrets in tracked files, flag ambiguous instructions, and bounce trailing-text questions back to AskUserQuestion.",
+      "version": "0.2.0"
+    },
+    {
+      "name": "korean-reply",
+      "source": "./skills/korean-reply",
+      "description": "Claude Code 응답을 한국어로 지키는 hook 두 개 — 매 턴 한국어 지시를 붙이고, 영어로 끝난 턴은 한 번 돌려보내 다시 쓰게 한다. Keeps Claude Code replies in Korean: per-turn language reminder plus a Stop hook that bounces English replies once.",
       "version": "0.1.0"
     }
   ]

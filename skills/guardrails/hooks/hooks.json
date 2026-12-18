@@ -1,11 +1,24 @@
 {
-  "description": "브랜치 전환 가드 · 글로 묻고 끝나면 질문 도구로 되돌리기",
+  "description": "브랜치 전환 가드 · 저장소 파일 시크릿 가드 · 모호한 지시 재확인 · 글로 묻고 끝나면 질문 도구로 되돌리기",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-worktree.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-secret.sh\"", "timeout": 5 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/flag-hedge.sh\"", "timeout": 5 }
         ]
       }
     ],

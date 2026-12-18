@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # selftest.sh — hook 판정부의 케이스 표. hook 을 고치기 전에 먼저 돌린다(hook 은 모든 세션에 바로 적용된다).
-# 필요한 것: bash · perl · jq
+# 필요한 것: bash · perl · jq · git
 #
 # 사용: bash tests/selftest.sh
 set -uo pipefail
@@ -137,6 +137,86 @@ case "$line" in
   *) bad '  └ 없으면 예전 형식 그대로' "$line" ;;
 esac
 rm -rf "$_TR" "$_TD"
+
+echo
+echo "── flag-hedge 판정부 (_scan-hedge.pl) ─────────────────"
+# 추측형 표현이 있으면 그 턴에 지시를 붙인다. HIT 케이스는 실제 사용자 입력의 말 모양을 따랐다.
+# 오탐은 옮겨 붙인 자리 · 낱말 속에서 난다 — PASS 로 고정한다.
+hscan() {  # hscan <HIT|PASS> <라벨> <입력>
+  local expect="$1" label="$2" text="$3" hit got
+  hit="$(printf '%s' "$text" | perl "$HOOKS/_scan-hedge.pl")"
+  [ -n "$hit" ] && got=HIT || got=PASS
+  if [ "$got" = "$expect" ]; then ok "$label"
+  else bad "$label" "기대 $expect / 실제 $got${hit:+ (매치: $hit)}"; fi
+}
+hscan HIT  '~같고 … ~같아??? (계기가 된 말 모양)'   'ㅇㅇ 고쳐봐 + 애초에 목록은 그냥 서버가 정렬하는 게 맞는거 같고, 상세 화면 정렬이 잘 따라가는지가 중요할거 같아???'
+hscan HIT  '~을듯 (붙여 씀)'                      '통합 테스트는 작성해도 ㄱㅊ을듯?'
+hscan HIT  '메이비'                               '썸네일 비율 잘 유지되는지만 확인하면 될텐디 메이비'
+hscan HIT  '아마 (사실 짐작)'                     '아마 어제 배치가 돌았을 때인디 저 시간대 조회해서 찾아봐.'
+hscan HIT  '~거 아닌가?'                          '그냥 믿고 써도 되는거 아닌가?'
+hscan HIT  '~않을까'                              'polling 때도 header 받는게 좋지 않을까'
+hscan HIT  '영어 maybe'                           'maybe we can skip the cache here'
+hscan PASS '추측 없는 지시'                       'ㅇㅇ 돌려봐 + 링크들 제공해줘봐'
+hscan PASS '물음표 두 개만 (평범한 질문)'          '그거 해결한 커밋 배포 안되었나??'
+hscan PASS '낱말 속 아마 (아마존)'                 '아마존 S3 버킷 정책 확인해줘'
+hscan PASS '비유 ~듯이'                           '물 흐르듯이 정리해줘'
+hscan PASS '하고 싶은데 (바람)'                   '이거 오늘 끝내고 싶은데 순서 정해줘'
+hscan PASS '붙여 넣은 글 안의 추측형'              $'이 로그 봐줘\n<pasted_content id="1">\n아마 네트워크 문제인 것 같아\n</pasted_content id="1">'
+hscan PASS '코드 블록 안의 추측형'                 $'```\n// 될거 같아\n```\n이 주석 지워줘'
+hscan PASS '따옴표 안의 지난 말'                   '내가 "중요할거 같아???" 라고 했던 거 기억해?'
+hscan PASS '인용(>) 안의 추측형'                   $'> 아마 캐시 때문일 듯\n이 의견 반박해줘'
+# 범위를 줄이거나 미루는 말도 잡는다(scope). 추측형과 섞이면 scope 가 먼저다
+kind_scan() {  # kind_scan <기대 종류> <라벨> <입력>
+  local expect="$1" label="$2" text="$3" got
+  got="$(printf '%s' "$text" | perl "$HOOKS/_scan-hedge.pl" | cut -f1)"
+  if [ "$got" = "$expect" ]; then ok "$label"
+  else bad "$label" "기대 $expect / 실제 ${got:-없음}"; fi
+}
+kind_scan scope '그냥 둬'                              '상세 화면은 그냥 둬'
+kind_scan scope '~빼줘'                                '프론트 커밋 빼줘. 리뷰 꼬일거 같아.'
+kind_scan scope '~만 확인하면 (추측형과 섞여도 scope)'   '썸네일 비율 잘 유지되는지만 확인하면 될텐디 메이비'
+kind_scan scope '나중에 하자'                          '검색 페이지는 나중에 하자'
+kind_scan scope '~만 고치면 (추측형과 섞여도 scope)'      '목록 화면만 고치면 될 거 같아'
+kind_scan scope '~만 수정'                            '헤더만 수정해줘'
+hscan PASS '그만 고쳐 (그만 오탐 방지)'                '이제 그만 고쳐도 돼'
+kind_scan hedge '계기가 된 말은 추측형'                 '애초에 목록은 그냥 서버가 정렬하는 게 맞는거 같고 …???'
+hscan PASS '그만해 (만해 오탐 방지)'                    '그만해 이제'
+hscan PASS '그대로 둔다 (서술, 옮겨 붙인 커밋 본문)'      '기존 형식은 그대로 둔다 라고 커밋에 썼어'
+hscan PASS '나중에 (설명 문장)'                        'ERROR 가 나중에 COMPLETE 로 바뀔 수 있어'
+
+echo
+echo "── guard-secret (저장소 파일만 · 패턴) ───────────────"
+# 토큰 모양 문자열은 실행할 때 이어 붙여 만든다 — 이 파일 자체가 시크릿 검사(push protection 등)에 걸리지 않게
+_S="$(mktemp -d)"; _OUT="$(mktemp -d)"
+git -C "$_S" init -q && printf 'local.env\nsecrets/\n' > "$_S/.gitignore"
+rep() { local s="" i; for ((i = 0; i < $2; i++)); do s+="$1"; done; printf '%s' "$s"; }
+T_GH="gh""p_$(rep a 36)"
+T_AWS="AK""IA$(rep B 16)"
+T_SLACK="xo""xb-$(rep 1 12)-$(rep c 12)"
+T_JWT="ey""J$(rep A 12).ey""J$(rep B 12).$(rep C 10)"
+T_ANT="sk-""ant-$(rep d 24)"
+# secret <BLOCK|PASS> <라벨> <대상 경로> <내용> [content|new_string]
+secret() {
+  local expect="$1" label="$2" path="$3" text="$4" field="${5:-content}" rc got
+  jq -nc --arg p "$path" --arg c "$text" --arg f "$field" '{tool_name:"Write", tool_input:({file_path:$p} + {($f):$c})}' \
+    | bash "$HOOKS/guard-secret.sh" >/dev/null 2>&1; rc=$?
+  [ "$rc" -eq 2 ] && got=BLOCK || got=PASS
+  if [ "$got" = "$expect" ]; then ok "$label"; else bad "$label" "기대 $expect / 실제 $got (exit $rc)"; fi
+}
+secret BLOCK 'GitHub 토큰 · 저장소 파일'               "$_S/config.yml"       "token: $T_GH"
+secret BLOCK 'AWS 액세스 키 · 저장소 파일'              "$_S/config.yml"       "aws_key = $T_AWS"
+secret BLOCK 'Slack 토큰'                            "$_S/notify.sh"        "curl -H 'Authorization: Bearer $T_SLACK'"
+secret BLOCK 'JWT'                                   "$_S/fixture.json"     "{\"token\": \"$T_JWT\"}"
+secret BLOCK 'Anthropic 키'                          "$_S/app.py"           "client = Anthropic(api_key=\"$T_ANT\")"
+secret BLOCK '시크릿 리터럴(KEY=값)'                   "$_S/app.env"          'API_KEY=s3cr3tvalue123'
+secret BLOCK 'Edit 의 new_string 도 본다'               "$_S/config.yml"       "token: $T_GH" new_string
+secret BLOCK '아직 없는 하위 폴더 · 추적 대상'           "$_S/new/dir/app.env"  "token: $T_GH"
+secret PASS  '저장소 밖(세션 임시 폴더)'                "$_OUT/k_access.txt"   "$T_JWT"
+secret PASS  'gitignore 된 파일'                       "$_S/local.env"        "AWS_KEY=$T_AWS"
+secret PASS  'gitignore 된 폴더 아래 아직 없는 파일'      "$_S/secrets/new/a.txt" "$T_JWT"
+secret PASS  '환경변수 참조는 리터럴이 아니다'            "$_S/app.env"          'API_KEY=$API_KEY'
+secret PASS  '시크릿 없는 내용'                         "$_S/README.md"        '설정은 환경변수 GITHUB_TOKEN 으로 넘긴다'
+rm -rf "$_S" "$_OUT"
 
 echo
 echo "── 구문 검사 ─────────────────────────────────────────"
