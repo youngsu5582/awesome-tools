@@ -1,0 +1,19 @@
+{
+  "description": "매 턴 한국어 지시 주입 · 영어로 끝난 턴을 한국어로 다시 쓰게 돌려보내기",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/korean-turn.sh\"", "timeout": 5 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/korean-reply.sh\"", "timeout": 15 }
+        ]
+      }
+    ]
+  }
+}

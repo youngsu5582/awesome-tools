@@ -1,0 +1,19 @@
+{
+  "name": "korean-reply",
+  "version": "0.1.0",
+  "description": "Claude Code 응답을 한국어로 지키는 hook 두 개 — 매 턴 사용자 입력 옆에 한국어 지시를 붙이고, 영어로 끝난 턴은 한 번 돌려보내 한국어로 다시 쓰게 한다. 코드 · 명령 · 식별자는 판정에서 뺀다. 판정마다 한 줄씩 기록을 남긴다.",
+  "author": {
+    "name": "youngsu5582",
+    "email": "98307410+youngsu5582@users.noreply.github.com",
+    "url": "https://github.com/youngsu5582"
+  },
+  "repository": "https://github.com/youngsu5582/awesome-tools",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "hooks",
+    "korean",
+    "language",
+    "harness"
+  ]
+}
