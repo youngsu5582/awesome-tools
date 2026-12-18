@@ -1,7 +1,7 @@
 {
   "name": "guardrails",
-  "version": "0.1.0",
-  "description": "말로 한 규칙을 코드로 막는 Claude Code hook 두 개 — 브랜치 전환을 막고 worktree 를 쓰게 하는 가드, 글로 묻고 끝나면 질문 도구로 다시 묻게 돌려보내는 Stop hook. 판정마다 한 줄씩 기록을 남긴다.",
+  "version": "0.2.0",
+  "description": "말로 한 규칙을 코드로 막는 Claude Code hook 네 개 — 브랜치 전환을 막고 worktree 를 쓰게 하는 가드, 저장소에 들어갈 파일에 시크릿을 쓰지 못하게 하는 가드, 모호한 지시(추측형 · 범위 축소)면 작업 전에 재확인하게 하는 알림, 글로 묻고 끝나면 질문 도구로 다시 묻게 돌려보내는 Stop hook. 판정마다 한 줄씩 기록을 남긴다.",
   "author": {
     "name": "youngsu5582",
     "email": "98307410+youngsu5582@users.noreply.github.com",
@@ -15,6 +15,8 @@
     "guardrails",
     "worktree",
     "ask-user-question",
-    "harness"
+    "harness",
+    "secrets",
+    "ambiguity"
   ]
 }
